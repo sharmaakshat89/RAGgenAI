@@ -27,11 +27,14 @@ async function indexing(){
     console.log("Chunks created:", chunkedDocs.length);
 
     // embedding vectors corresponding to these chunks
-
+    // embedding means converting these chunks of data/pages/text to multidimensional vectors
     const embeddings = new GoogleGenerativeAIEmbeddings({
     apiKey: process.env.GEMINI_API_KEY,
     model: "gemini-embedding-001",
     });
+
+
+
     // DEBUG 3 — verify embeddings actually work
     const testEmbedding = await embeddings.embedQuery("hello world");
     console.log("Embedding dimension:", testEmbedding.length);
@@ -41,8 +44,8 @@ async function indexing(){
     
     const pinecone = new Pinecone({
     apiKey: process.env.PINECONE_API_KEY,
-    });
-    const pineconeIndex = pinecone.Index(process.env.PINECONE_INDEX_NAME);
+    }); // first a pinecone const by using pinecone api key
+    const pineconeIndex = pinecone.Index(process.env.PINECONE_INDEX_NAME); // then its index name using that const and index name used at pinecone website
 
 
     // add Embed Chunks to our vector DB i.e pinecone
@@ -51,7 +54,8 @@ async function indexing(){
     
     await PineconeStore.fromDocuments(chunkedDocs, embeddings, {
     pineconeIndex,
-    maxConcurrency: 5, //
+    maxConcurrency: 5, // data going i vectorDb thru 5 pipes instead of one
+    // max 5 for free pinecone users
     });
 
 
@@ -62,3 +66,71 @@ async function indexing(){
 }
 
 indexing()
+
+
+
+
+
+/*
+Step-by-Step Logic
+
+Load environment variables
+
+dotenv.config() loads API keys from .env (Gemini + Pinecone).
+
+
+
+
+Load the PDF
+
+PDFLoader reads the PDF file and converts it into raw text documents.
+
+
+
+
+Split the text into chunks
+
+RecursiveCharacterTextSplitter breaks the document into smaller pieces (1000 characters each).
+
+chunkOverlap keeps some shared text between chunks so context isn't lost.
+
+
+
+
+
+Convert chunks into embeddings
+
+GoogleGenerativeAIEmbeddings turns each chunk of text into a vector (numerical representation) using a Gemini embedding model.
+
+
+
+
+
+Connect to Pinecone vector database
+
+Initialize the Pinecone client and select the target index.
+
+
+
+
+Store embeddings in Pinecone
+
+PineconeStore.fromDocuments():
+
+converts chunks → embeddings
+
+stores them in the vector database.
+
+
+
+
+
+Concurrency optimization
+
+maxConcurrency: 5 sends multiple embedding requests at once to speed up indexing.
+
+Result
+
+The PDF is now indexed as vectors, enabling semantic search and RAG-based question answering later.
+
+*/
